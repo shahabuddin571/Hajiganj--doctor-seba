@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="bn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>হাজীগঞ্জ ডাক্তার সেবা</title>
+<style>
+:root{font-family:system-ui,"Noto Sans Bengali",sans-serif;color:#17324d;background:#f4f8fb}
+*{box-sizing:border-box}body{margin:0}.top{background:#087e8b;color:white;padding:24px 18px;text-align:center}
+.top h1{margin:0 0 6px;font-size:25px}.top p{margin:0;font-size:14px}
+main{max-width:760px;margin:18px auto;padding:0 14px}
+.card{background:white;border-radius:14px;padding:18px;margin:14px 0;box-shadow:0 2px 12px #16324d12}
+h2{font-size:19px;margin:0 0 12px}input,button{font:inherit;width:100%;padding:12px;border-radius:9px;margin:7px 0;border:1px solid #c8d5df}
+button{background:#087e8b;color:white;border:0;font-weight:600}button:disabled{opacity:.5}
+.note{font-size:13px;color:#5d7182}.item{border-top:1px solid #e5edf2;padding:12px 0}.item:first-child{border:0}
+.status{padding:10px;background:#eef7f8;border-radius:8px;font-size:14px}
+</style>
+</head>
+<body>
+<header class="top"><h1>হাজীগঞ্জ ডাক্তার সেবা</h1><p>হাজীগঞ্জ, চাঁদপুরের হাসপাতাল ও ডাক্তার খুঁজুন</p></header>
+<main>
+<section class="card">
+<h2>মোবাইল নম্বর দিয়ে লগইন</h2>
+<p class="note">দেশের কোডসহ নম্বর লিখুন, যেমন +8801XXXXXXXXX</p>
+<input id="phone" type="tel" placeholder="+8801XXXXXXXXX">
+<div id="recaptcha-container"></div>
+<button id="send">OTP পাঠান</button>
+<input id="otp" inputmode="numeric" placeholder="৬ সংখ্যার OTP">
+<button id="verify">OTP যাচাই করুন</button>
+<div id="authStatus" class="status">লগইন না করা পর্যন্ত অ্যাপয়েন্টমেন্ট অনুরোধ পাঠানো যাবে না।</div>
+</section>
+<section class="card"><h2>হাসপাতাল</h2><div id="hospitals" class="note">তথ্য লোড হচ্ছে…</div></section>
+<section class="card"><h2>ডাক্তার</h2><div id="doctors" class="note">তথ্য লোড হচ্ছে…</div></section>
+<section class="card">
+<h2>অ্যাপয়েন্টমেন্টের অনুরোধ</h2>
+<input id="patient" placeholder="আপনার নাম">
+<input id="doctor" placeholder="ডাক্তারের নাম">
+<input id="date" type="date">
+<input id="contact" placeholder="যোগাযোগের নম্বর">
+<button id="appointment">অনুরোধ পাঠান</button>
+<div id="apptStatus" class="note">এটি অনুরোধ; হাসপাতাল/ডাক্তারের নিশ্চিতকরণ আলাদা করে নিতে হবে।</div>
+</section>
+</main>
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import { getAuth, RecaptchaVerifier, signInWithPhoneNumber } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import { getFirestore, collection, getDocs, addDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyDG3Ck2UVqodZGmWHNSFggGvsahsEDZpPI",
+  authDomain: "hajiganj-doctor-seba.firebaseapp.com",
+  projectId: "hajiganj-doctor-seba",
+  storageBucket: "hajiganj-doctor-seba.firebasestorage.app",
+  messagingSenderId: "122712167198",
+  appId: "1:122712167198:web:ed6bb27605852282b2ef0f",
+  measurementId: "G-1NX0H5ZZXY"
+};
+const app=initializeApp(firebaseConfig), auth=getAuth(app), db=getFirestore(app);
+let confirmation=null;
+const $=id=>document.getElementById(id);
+function showList(id,docs,empty){$(id).innerHTML=docs.length?docs.map(d=>`<div class="item"><b>${esc(d.name||d.title||"নাম দেওয়া নেই")}</b><div class="note">${esc(d.specialty||d.address||d.hospital||d.schedule||"")}</div></div>`).join(""):empty}
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+async function load(){try{let [h,d]=await Promise.all([getDocs(collection(db,"hospitals")),getDocs(collection(db,"doctors"))]);showList("hospitals",h.docs.map(x=>x.data()),"এখনো হাসপাতালের তথ্য যোগ করা হয়নি।");showList("doctors",d.docs.map(x=>x.data()),"এখনো ডাক্তারের তথ্য যোগ করা হয়নি।")}catch(e){$("hospitals").textContent="তথ্য আনতে সমস্যা: "+e.message;$("doctors").textContent="তথ্য আনতে সমস্যা: "+e.message}}
+try{window.recaptchaVerifier=new RecaptchaVerifier(auth,"recaptcha-container",{});}catch(e){$("authStatus").textContent="OTP চালুর আগে Hosting domain Firebase Authentication-এ অনুমোদন করতে হবে।"}
+$("send").onclick=async()=>{try{if(!window.recaptchaVerifier)window.recaptchaVerifier=new RecaptchaVerifier(auth,"recaptcha-container",{});confirmation=await signInWithPhoneNumber(auth,$("phone").value.trim(),window.recaptchaVerifier);$("authStatus").textContent="OTP পাঠানো হয়েছে।"}catch(e){$("authStatus").textContent="OTP পাঠানো যায়নি: "+e.message}}
+$("verify").onclick=async()=>{try{if(!confirmation)throw Error("আগে OTP পাঠান");await confirmation.confirm($("otp").value.trim());$("authStatus").textContent="লগইন সফল হয়েছে।"}catch(e){$("authStatus").textContent="যাচাই হয়নি: "+e.message}}
+$("appointment").onclick=async()=>{try{if(!auth.currentUser)throw Error("আগে মোবাইল নম্বর দিয়ে লগইন করুন");await addDoc(collection(db,"appointments"),{patientName:$("patient").value.trim(),doctorName:$("doctor").value.trim(),preferredDate:$("date").value,contact:$("contact").value.trim(),userId:auth.currentUser.uid,status:"pending",createdAt:serverTimestamp()});$("apptStatus").textContent="অনুরোধ জমা হয়েছে। এটি এখনো নিশ্চিত অ্যাপয়েন্টমেন্ট নয়।"}catch(e){$("apptStatus").textContent="অনুরোধ পাঠানো যায়নি: "+e.message}}
+load();
+</script>
+</body></html>
