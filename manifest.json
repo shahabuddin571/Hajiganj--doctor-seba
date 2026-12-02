@@ -1,0 +1,12 @@
+{
+  "background_color": "#ffffff",
+  "dir": "ltr",
+  "display": "standalone",
+  "name": "hajiganj-doctor-seba.netlify",
+  "orientation": "any",
+  "scope": "/",
+  "short_name": "hajiganj-doctor-seba.netlify",
+  "start_url": "/",
+  "theme_color": "#ffffff",
+  "description": "হাজীগঞ্জ, চাঁদপুরের হাসপাতাল, ডাক্তার খোঁজা এবং অ্যাপয়েন্টমেন্টের অনুরোধ করার সহজ সেবা।"
+}
